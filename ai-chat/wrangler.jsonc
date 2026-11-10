@@ -5,8 +5,8 @@
 	"compatibility_date": "2026-06-01",
 	"vars": {
 		"NIM_BASE_URL": "https://integrate.api.nvidia.com",
-		"NIM_MODEL": "nvidia/nemotron-3.5-lightning-30b-a3b",
-		"NIM_MAX_TOKENS": "4096",
+		"NIM_MODEL": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+		"NIM_MAX_TOKENS": "16384",
 		"RATE_LIMIT_SECONDS": "5",
 		"RATE_LIMIT_MAX_QUEUE": "5",
 		"SSE_TOKENS_PER_SEC": "10"

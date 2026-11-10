@@ -1,7 +1,7 @@
 import { CHAT_PAGE_HTML } from "./chat_page";
 
 const DEFAULT_BASE_URL = "https://integrate.api.nvidia.com";
-const DEFAULT_MODEL = "nvidia/nemotron-3.5-lightning-30b-a3b";
+const DEFAULT_MODEL = "nvidia/nemotron-3.5-super-vl-120b-a12b";
 
 const SYSTEM_PROMPT =
   "You are a precise assistant. Answer the user's question using ONLY the " +
@@ -152,6 +152,8 @@ async function fetchNim(
     max_tokens: opts.maxTokens,
     temperature: opts.temperature,
     top_p: opts.topP,
+    parallel_tool_calls: true,
+    seed: 42,
     stream: true,
     chat_template_kwargs: { enable_thinking: true },
   };
@@ -200,7 +202,7 @@ async function handleChat(request: Request, env: Env): Promise<Response> {
   const messages = buildMessages(context, question);
   const opts: NimOptions = {
     model: String(body.model ?? env.NIM_MODEL ?? DEFAULT_MODEL),
-    maxTokens: clampNum(body.max_tokens, 1, 16384, 4096),
+    maxTokens: clampNum(body.max_tokens, 1, 16384, clampNum(env.NIM_MAX_TOKENS, 1, 16384, 16384)),
     temperature: clampNum(body.temperature, 0, 2, 1.0),
     topP: clampNum(body.top_p, 0, 1, 0.95),
     reasoningBudget:

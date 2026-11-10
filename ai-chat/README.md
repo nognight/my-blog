@@ -62,8 +62,8 @@ rejection when the queue is full.
 {
   "context": "NVIDIA NIM is a set of optimized microservices...",
   "question": "What is NIM?",
-  "model": "nvidia/nemotron-3.5-lightning-30b-a3b",
-  "max_tokens": 4096,
+  "model": "nvidia/nemotron-3.5-super-vl-120b-a12b",
+  "max_tokens": 16384,
   "temperature": 1.0,
   "top_p": 0.95,
   "reasoning_budget": 4096
@@ -98,8 +98,8 @@ Configuration lives in `wrangler.jsonc`:
 | Variable                 | Default                                    | Purpose                        |
 | ------------------------ | ------------------------------------------ | ------------------------------ |
 | `NIM_BASE_URL`           | `https://integrate.api.nvidia.com`         | NIM endpoint (hosted or self)  |
-| `NIM_MODEL`              | `nvidia/nemotron-3.5-lightning-30b-a3b`    | Default model id               |
-| `NIM_MAX_TOKENS`         | `4096`                                     | Default max tokens             |
+| `NIM_MODEL`              | `nvidia/nemotron-3.5-super-vl-120b-a12b`    | Default model id               |
+| `NIM_MAX_TOKENS`         | `16384`                                    | Default max tokens             |
 | `RATE_LIMIT_SECONDS`     | `5`                                        | Per-IP message interval        |
 | `RATE_LIMIT_MAX_QUEUE`   | `5`                                        | Max queued messages per IP     |
 | `SSE_TOKENS_PER_SEC`     | `10`                                       | SSE output throttle (tokens/s) |
