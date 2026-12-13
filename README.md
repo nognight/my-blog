@@ -5,6 +5,8 @@ multi-language (English / 日本語 / 中文) engineering portfolio, a blog with
 Markdown & MDX posts, and an **AI-assisted chat** widget powered by a
 Cloudflare Workers + NVIDIA NIM backend.
 
+Both projects use Node.js 26 LTS. Run `nvm install` at the repository root to select the version used by GitHub Actions.
+
 ## 🧱 Repository Structure
 
 ```

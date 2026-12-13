@@ -93,7 +93,7 @@ JSON `message` field.
 ## Local checks
 
 Run `npm run typecheck` and `npm test` from this directory. Tests use Node.js
-22.18+ with built-in TypeScript support and a mock provider. They require no
+26 LTS with built-in TypeScript support and a mock provider. They require no
 API key.
 
 ## Deploy

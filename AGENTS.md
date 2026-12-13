@@ -13,7 +13,7 @@ Follow the additional instructions in `matrix/AGENTS.md` when editing the fronte
 
 ## Build, Test, and Development Commands
 
-Run commands inside the relevant project directory; there is no root npm package. Use Node.js 22.12 or newer for `matrix`.
+Run commands inside the relevant project directory; there is no root npm package. Use Node.js 26 LTS for both projects.
 
 - `npm ci`: install dependencies from each project's lockfile.
 - `cd matrix && npm run dev -- --background`: start Astro in the background, as required by its local guide. Use `npx astro dev status`, `stop`, or `logs` to manage it.
