@@ -13,7 +13,7 @@ processing.
   request body; the worker stuffs it into the prompt.
 - **Per-IP rate limit**: one message every 5 seconds. Requests that arrive
   inside the window are put into a queue and deferred until their slot opens. If
-  more than 5 messages are already queued for an IP, the request is rejected
+  5 messages are already queued for an IP, the request is rejected
   with `429`.
 - Response is streamed over SSE (`text/event-stream`), forwarded chunk-by-chunk
   from NIM's streaming API.
@@ -86,6 +86,16 @@ data: [DONE]
 
 Other endpoints: `GET /` (chat test page), `GET /health`.
 
+The Worker returns HTTP 502 for upstream failures before streaming starts.
+After a `queued` event, the same failure produces an SSE `error` event with a
+JSON `message` field.
+
+## Local checks
+
+Run `npm run typecheck` and `npm test` from this directory. Tests use Node.js
+22.18+ with built-in TypeScript support and a mock provider. They require no
+API key.
+
 ## Deploy
 
 ```bash
@@ -110,14 +120,11 @@ Configuration lives in `wrangler.jsonc`:
 - **Rate limiter scope**: the limiter lives in the Worker isolate that handled
   the request, so it is consistent per-isolate, not across all Cloudflare edge
   locations. Fine for a demo / low-traffic bot. For strict global enforcement,
-  swap the limiter for a Durable Object per IP (same `acquire`/`release`
-  interface).
-- **Queue = deferred execution**: a "queued" request is not stored — it simply
-  waits until its 5-second slot opens, then runs. If the client disconnects,
-  the queued slot is released (handled in the stream's `finally`).
-- **Free-tier CPU**: the worker is pure TypeScript and batches SSE writes,
-  keeping requests at ~0.5 ms CPU per KB streamed (`/health` is ~0 ms) —
-  comfortably inside the free plan's 10 ms budget for typical chats.
+  use a Durable Object per IP.
+- **Queue behavior**: the Worker sends a `queued` event before waiting to call
+  NIM. Only future start times count toward the queue limit. A long-running
+  stream can overlap the next request. Disconnecting leaves the reserved time
+  in place so later requests keep their announced start times.
 - NIM uses OpenAI-compatible endpoints, so swapping in any OpenAI-compatible
   provider (OpenAI, Together, ...) only requires changing `NIM_BASE_URL` and
   the model name.

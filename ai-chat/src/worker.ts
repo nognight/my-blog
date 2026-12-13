@@ -1,4 +1,4 @@
-import { CHAT_PAGE_HTML } from "./chat_page";
+import { CHAT_PAGE_HTML } from "./chat_page.ts";
 
 const DEFAULT_BASE_URL = "https://integrate.api.nvidia.com";
 const DEFAULT_MODEL = "nvidia/nemotron-3.5-super-vl-120b-a12b";
@@ -37,6 +37,7 @@ function buildMessages(context: string, question: string): ChatMessage[] {
 }
 
 function clampNum(value: unknown, min: number, max: number, fallback: number): number {
+  if (typeof value !== "string" && typeof value !== "number") return fallback;
   const n = Number(value);
   return Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : fallback;
 }
@@ -49,24 +50,18 @@ function estimateTokens(text: string): number {
   return cjk + Math.ceil((text.length - cjk) / 4);
 }
 
-// Counts the content/reasoning tokens carried by complete SSE events in a chunk.
-function sseContentTokens(chunk: Uint8Array, decoder: TextDecoder): number {
+function sseContentTokens(event: string): number {
   let tokens = 0;
-  for (const event of decoder.decode(chunk, { stream: true }).split("\n\n")) {
-    for (const line of event.split("\n")) {
-      if (!line.startsWith("data:")) continue;
-      const data = line.slice(5).trim();
-      if (!data || data === "[DONE]") continue;
-      try {
-        const json = JSON.parse(data);
-        const delta = json?.choices?.[0]?.delta;
-        if (typeof delta?.content === "string") tokens += estimateTokens(delta.content);
-        if (typeof delta?.reasoning_content === "string") {
-          tokens += estimateTokens(delta.reasoning_content);
-        }
-      } catch {
-        // Partial or non-JSON data line — not counted.
+  for (const line of event.split("\n")) {
+    if (!line.startsWith("data:")) continue;
+    try {
+      const delta = JSON.parse(line.slice(5))?.choices?.[0]?.delta;
+      if (typeof delta?.content === "string") tokens += estimateTokens(delta.content);
+      if (typeof delta?.reasoning_content === "string") {
+        tokens += estimateTokens(delta.reasoning_content);
       }
+    } catch {
+      // Forward non-JSON events without pacing.
     }
   }
   return tokens;
@@ -76,7 +71,7 @@ class RateLimiter {
   private readonly intervalSec: number;
   private readonly maxQueue: number;
   private readonly nextSlot = new Map<string, number>();
-  private readonly queued = new Map<string, number>();
+  private nextCleanup = 0;
 
   constructor(intervalSec = 5, maxQueue = 5) {
     this.intervalSec = intervalSec;
@@ -87,18 +82,17 @@ class RateLimiter {
   // or null when the queue is full (caller replies 429).
   acquire(ip: string): number | null {
     const now = Date.now() / 1000;
+    if (now >= this.nextCleanup) {
+      for (const [key, expires] of this.nextSlot) {
+        if (expires <= now) this.nextSlot.delete(key);
+      }
+      this.nextCleanup = now + 60;
+    }
+    // Only future starts occupy the queue, regardless of stream duration.
     const slot = Math.max(now, this.nextSlot.get(ip) ?? 0);
-    if (slot > now && (this.queued.get(ip) ?? 0) >= this.maxQueue) return null;
-    if (slot > now) this.queued.set(ip, (this.queued.get(ip) ?? 0) + 1);
+    if (slot - now > this.intervalSec * this.maxQueue) return null;
     this.nextSlot.set(ip, slot + this.intervalSec);
     return slot - now;
-  }
-
-  // Must be called exactly once per queued message after it runs.
-  release(ip: string): void {
-    const remaining = (this.queued.get(ip) ?? 0) - 1;
-    if (remaining > 0) this.queued.set(ip, remaining);
-    else this.queued.delete(ip);
   }
 }
 
@@ -171,10 +165,47 @@ async function fetchNim(
   });
 }
 
-// readMany() is implemented by the Workers runtime but not yet in workers-types.
-type ReadManyReader = ReadableStreamDefaultReader<Uint8Array> & {
-  readMany(): Promise<{ value: Uint8Array[]; done: boolean }>;
-};
+async function openStream(env: Env, messages: ChatMessage[], opts: NimOptions) {
+  const response = await fetchNim(env, messages, opts);
+  if (!response.ok) {
+    await response.body?.cancel();
+    throw new Error(`NIM HTTP ${response.status}`);
+  }
+  if (!response.body) throw new Error("NIM returned an empty body");
+  return response.body;
+}
+
+async function forwardEvents(
+  body: ReadableStream<Uint8Array>,
+  writer: WritableStreamDefaultWriter<Uint8Array>,
+  tokensPerSec: number,
+): Promise<void> {
+  const reader = body.getReader();
+  const encoder = new TextEncoder();
+  const decoder = new TextDecoder();
+  let buffer = "";
+  let nextWriteAt = 0;
+  try {
+    while (true) {
+      const { value, done } = await reader.read();
+      buffer += decoder.decode(value, { stream: !done });
+      const events = buffer.split(/\r?\n\r?\n/);
+      buffer = done ? "" : events.pop()!;
+      for (const raw of events) {
+        const event = raw.replaceAll("\r\n", "\n");
+        if (!event) continue;
+        if (/^data:\s*\[DONE\]\s*$/m.test(event)) return;
+        const wait = nextWriteAt - Date.now();
+        if (wait > 0) await new Promise((resolve) => setTimeout(resolve, wait));
+        await writer.write(encoder.encode(event + "\n\n"));
+        nextWriteAt = Date.now() + (sseContentTokens(event) / tokensPerSec) * 1000;
+      }
+      if (done) return;
+    }
+  } finally {
+    await reader.cancel().catch(() => {});
+  }
+}
 
 async function handleChat(request: Request, env: Env): Promise<Response> {
   let body: ChatRequestBody;
@@ -184,8 +215,14 @@ async function handleChat(request: Request, env: Env): Promise<Response> {
     return jsonResponse({ error: "Invalid JSON body" }, 400);
   }
 
-  const context = String(body.context ?? "").trim();
-  const question = String(body.question ?? "").trim();
+  if (typeof body?.context !== "string" || typeof body.question !== "string") {
+    return jsonResponse({ error: "context and question must be strings" }, 400);
+  }
+  if (body.model != null && typeof body.model !== "string") {
+    return jsonResponse({ error: "model must be a string" }, 400);
+  }
+  const context = body.context.trim();
+  const question = body.question.trim();
   if (!context || !question) {
     return jsonResponse({ error: "context and question are required" }, 400);
   }
@@ -209,22 +246,15 @@ async function handleChat(request: Request, env: Env): Promise<Response> {
       body.reasoning_budget == null ? null : clampNum(body.reasoning_budget, 0, 16384, 4096),
   };
 
-  let upstream: Response;
-  try {
-    upstream = await fetchNim(env, messages, opts);
-  } catch (err) {
-    getLimiter(env).release(ip);
-    return jsonResponse({ error: String((err as Error)?.message ?? err) }, 502);
+  // Preserve HTTP errors when we haven't already sent a queued event.
+  let upstream: ReadableStream<Uint8Array> | undefined;
+  if (delay === 0) {
+    try {
+      upstream = await openStream(env, messages, opts);
+    } catch (err) {
+      return jsonResponse({ error: (err as Error).message }, 502);
+    }
   }
-  if (!upstream.ok) {
-    getLimiter(env).release(ip);
-    return jsonResponse({ error: `NIM HTTP ${upstream.status}` }, 502);
-  }
-  if (upstream.body === null) {
-    getLimiter(env).release(ip);
-    return jsonResponse({ error: "NIM returned an empty body" }, 502);
-  }
-  const upstreamBody = upstream.body;
 
   const encoder = new TextEncoder();
   const { readable, writable } = new TransformStream<Uint8Array>();
@@ -236,33 +266,14 @@ async function handleChat(request: Request, env: Env): Promise<Response> {
         await writer.write(
           encoder.encode(`event: queued\ndata: ${JSON.stringify({ wait_seconds: delay })}\n\n`),
         );
-        await new Promise((resolve) => setTimeout(resolve, delay * 1000));
+        await Promise.race([
+          new Promise((resolve) => setTimeout(resolve, delay * 1000)),
+          writer.closed,
+        ]);
       }
-      const reader = upstreamBody.getReader() as ReadManyReader;
+      const body = upstream ?? await openStream(env, messages, opts);
       const tokensPerSec = clampNum(env.SSE_TOKENS_PER_SEC, 0.1, 1000, DEFAULT_TOKENS_PER_SEC);
-      const decoder = new TextDecoder();
-      let nextWriteAt = 0;
-      const writePaced = async (chunk: Uint8Array): Promise<void> => {
-        const tokens = sseContentTokens(chunk, decoder);
-        const now = Date.now();
-        const target = Math.max(now, nextWriteAt);
-        if (target > now) await new Promise((resolve) => setTimeout(resolve, target - now));
-        await writer.write(chunk);
-        nextWriteAt = target + (tokens / tokensPerSec) * 1000;
-      };
-      while (true) {
-        if (typeof reader.readMany === "function") {
-          const { value, done } = await reader.readMany();
-          if (done) break;
-          for (const valueChunk of value) {
-            await writePaced(valueChunk);
-          }
-        } else {
-          const { value, done } = await reader.read();
-          if (done) break;
-          await writePaced(value);
-        }
-      }
+      await forwardEvents(body, writer, tokensPerSec);
       await writer.write(encoder.encode("data: [DONE]\n\n"));
     } catch (err) {
       try {
@@ -276,7 +287,6 @@ async function handleChat(request: Request, env: Env): Promise<Response> {
       try {
         await writer.close();
       } catch {}
-      getLimiter(env).release(ip);
     }
   })();
 
