@@ -4,8 +4,12 @@
 export const SITE_TITLE = 'Matrix';
 export const SITE_DESCRIPTION = 'Welcome to my website!';
 
-// Ask AI widget endpoint; override at build time via PUBLIC_CHAT_ENDPOINT.
-export const CHAT_ENDPOINT = import.meta.env.PUBLIC_CHAT_ENDPOINT ?? '/chat';
+// Bare values like Vercel's [SENSITIVE] placeholder resolve against the current page.
+const chatEndpoint = import.meta.env.PUBLIC_CHAT_ENDPOINT?.trim() ?? '';
+export const CHAT_ENDPOINT =
+	chatEndpoint.startsWith('/') || (/^https?:\/\//i.test(chatEndpoint) && URL.canParse(chatEndpoint))
+		? chatEndpoint
+		: 'https://ai-chat.nognight.workers.dev/chat';
 export const CHAT_MODEL = 'nvidia/nemotron-3.5-super-vl-120b-a12b';
 export const CHAT_MAX_TOKENS = 16384;
 export const CHAT_TEMPERATURE = 1;

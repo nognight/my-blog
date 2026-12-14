@@ -7,7 +7,7 @@ This repository contains two independently managed npm projects:
 - `matrix/`: Astro blog and multilingual portfolio. Routes live in `src/pages/`, reusable UI in `src/components/`, layouts in `src/layouts/`, and translations in `src/locales/{en,ja,zh}.json`.
 - `matrix/src/content/blog/`: Markdown and MDX posts validated by `src/content.config.ts`. Bundled images and fonts belong in `src/assets/`; static files belong in `public/`.
 - `ai-chat/`: Cloudflare Worker backend. `src/worker.ts` handles chat requests, rate limiting, and SSE streaming; `src/chat_page.ts` provides its standalone interface.
-- `.github/workflows/deploy-matrix.yml`: manually triggered Vercel deployment workflow.
+- `.github/workflows/deploy-matrix.yml` deploys to Vercel production on pushes to `main` and supports manual preview and production deployments.
 
 Follow the additional instructions in `matrix/AGENTS.md` when editing the frontend.
 

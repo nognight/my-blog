@@ -1,6 +1,8 @@
 name: Deploy Matrix to Vercel
 
 on:
+  push:
+    branches: [main]
   workflow_dispatch:
     inputs:
       environment:
@@ -17,18 +19,19 @@ env:
   VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
 
 concurrency:
-  group: deploy-matrix
+  group: deploy-matrix-${{ inputs.environment || 'production' }}
   cancel-in-progress: false
 
 jobs:
   deploy:
-    name: Deploy (${{ inputs.environment }})
+    name: Deploy (${{ inputs.environment || 'production' }})
     runs-on: ubuntu-latest
     defaults:
       run:
         working-directory: matrix
     env:
-      PROD_FLAG: ${{ inputs.environment == 'production' && '--prod' || '' }}
+      DEPLOY_TARGET: ${{ inputs.environment || 'production' }}
+      PROD_FLAG: ${{ (github.event_name == 'push' || inputs.environment == 'production') && '--prod' || '' }}
     steps:
       - name: Checkout
         uses: actions/checkout@v7
@@ -47,7 +50,7 @@ jobs:
         run: npm install --global vercel@latest
 
       - name: Pull Vercel environment information
-        run: vercel pull --yes --environment=${{ inputs.environment }} --token=${{ secrets.VERCEL_TOKEN }}
+        run: vercel pull --yes --environment="$DEPLOY_TARGET" --token=${{ secrets.VERCEL_TOKEN }}
 
       - name: Build project artifacts
         run: vercel build ${{ env.PROD_FLAG }} --token=${{ secrets.VERCEL_TOKEN }}

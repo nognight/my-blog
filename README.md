@@ -28,6 +28,12 @@ three locales and a collection of blog posts.
 - **Chat widget**: an `AskAI` component that streams answers from the `ai-chat`
   worker over SSE
 
+Ask AI sends the question and public profile directly to
+`https://ai-chat.nognight.workers.dev/chat`. To use another Worker, set
+`PUBLIC_CHAT_ENDPOINT` to its full chat URL before building. This URL is
+visible in the browser, so use a non-sensitive variable in Vercel. Keep
+`NVAPI_KEY` only in the Worker.
+
 Key commands (run from `matrix/`):
 
 | Command          | Action                                  |
@@ -63,9 +69,9 @@ See [`ai-chat/README.md`](ai-chat/README.md) for full details.
 
 ## 🚀 Deployment
 
-`matrix` is deployed to **Vercel** via the GitHub Actions workflow
-`.github/workflows/deploy-matrix.yml` (manual `workflow_dispatch` with
-`preview` / `production` targets). The `ai-chat` worker is deployed
+Every push to `main` deploys `matrix` to **Vercel** production through
+`.github/workflows/deploy-matrix.yml`. You can also run the workflow
+manually for `preview` (default) or `production`. The `ai-chat` worker is deployed
 independently with `wrangler deploy`.
 
 ## ✨ Features
