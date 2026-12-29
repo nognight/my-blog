@@ -61,7 +61,8 @@ const today = new Date();
 <style>
 	footer {
 		padding: 2em 1em 6em 1em;
-		background: linear-gradient(var(--gray-gradient)) no-repeat;
+		background: var(--footer-bg, linear-gradient(var(--gray-gradient)) no-repeat);
+		border-top: var(--footer-border, none);
 		color: rgb(var(--gray));
 		text-align: center;
 	}

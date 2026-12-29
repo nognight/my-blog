@@ -329,20 +329,21 @@ const configJson = JSON.stringify(config).replace(/</g, '\\u003c');
 		display: flex;
 		align-items: center;
 		gap: 0.5em;
-		padding: 0.6em 1em;
-		background: var(--accent);
-		color: #1d2b53;
-		font-family: var(--font-atkinson);
+		padding: 0.65em 1.05em;
+		background: var(--ask-ai-fab-bg, var(--accent));
+		color: var(--ask-ai-fab-text, #fffdf8);
+		font-family: var(--pixel-font, var(--font-atkinson));
 		font-size: 1rem;
 		font-weight: 700;
 		line-height: 1;
-		border: 2px solid rgb(var(--black));
+		border: 3px solid rgb(var(--black));
 		border-radius: 0;
-		box-shadow: 4px 4px 0 rgba(0, 0, 0, 40%);
+		box-shadow: 4px 4px 0 rgb(var(--black));
 		cursor: pointer;
 	}
 	.ask-ai-fab:hover {
-		background: #ffec27;
+		background: var(--ask-ai-fab-hover-bg, #e6b422);
+		color: var(--ask-ai-fab-hover-text, rgb(var(--black)));
 	}
 	.ask-ai-fab[hidden] {
 		display: none;
@@ -357,12 +358,10 @@ const configJson = JSON.stringify(config).replace(/</g, '\\u003c');
 		width: min(380px, calc(100vw - 2em));
 		display: flex;
 		flex-direction: column;
-		background: #1d2b53;
-		border: 2px solid rgb(var(--black));
+		background: var(--ask-ai-panel-bg, rgb(var(--gray-light)));
+		border: 3px solid rgb(var(--black));
 		border-radius: 0;
-		box-shadow:
-			4px 4px 0 rgba(0, 0, 0, 40%),
-			8px 8px 0 rgba(0, 0, 0, 25%);
+		box-shadow: 6px 6px 0 rgba(var(--black), 30%);
 		color: rgb(var(--gray-dark));
 		transform: translateX(calc(100% + 1em));
 		opacity: 0;
@@ -398,24 +397,26 @@ const configJson = JSON.stringify(config).replace(/</g, '\\u003c');
 		display: flex;
 		align-items: center;
 		justify-content: space-between;
-		padding: 0.5em 0.75em;
-		background: rgb(var(--gray-light));
-		border-bottom: 2px solid rgb(var(--black));
+		padding: 0.55em 0.8em;
+		background: var(--ask-ai-header-bg, var(--accent));
+		color: var(--ask-ai-header-text, #fffdf8);
+		border-bottom: 3px solid rgb(var(--black));
 	}
 	.ask-ai-title {
+		font-family: var(--pixel-font, var(--font-atkinson));
 		font-weight: 700;
 	}
 	.ask-ai-close {
 		background: none;
 		border: none;
-		color: rgb(var(--gray-dark));
+		color: var(--ask-ai-header-text, #fffdf8);
 		font-size: 1.1em;
 		font-weight: 700;
 		cursor: pointer;
 		padding: 0 0.25em;
 	}
 	.ask-ai-close:hover {
-		color: #ffec27;
+		color: var(--ask-ai-fab-hover-bg, #e6b422);
 	}
 
 	.ask-ai-messages {
@@ -434,27 +435,23 @@ const configJson = JSON.stringify(config).replace(/</g, '\\u003c');
 	}
 	.ask-ai-bubble {
 		max-width: 85%;
-		padding: 0.5em 0.75em;
+		padding: 0.55em 0.8em;
 		font-size: 0.9em;
-		line-height: 1.4;
+		line-height: 1.5;
 		word-break: break-word;
 		white-space: pre-wrap;
 	}
 	.ask-ai-user .ask-ai-bubble {
-		background: var(--accent);
-		color: #1d2b53;
-		border: 1px solid rgb(var(--black));
-		box-shadow:
-			4px 4px 0 rgba(0, 0, 0, 40%),
-			8px 8px 0 rgba(0, 0, 0, 25%);
+		background: var(--ask-ai-user-bg, var(--accent));
+		color: var(--ask-ai-user-text, #fffdf8);
+		border: 2px solid rgb(var(--black));
+		box-shadow: 3px 3px 0 rgba(var(--black), 25%);
 	}
 	.ask-ai-assistant .ask-ai-bubble {
-		background: rgb(var(--gray-light));
-		color: rgb(var(--gray-dark));
-		border: 1px solid rgb(var(--black));
-		box-shadow:
-			4px 4px 0 rgba(0, 0, 0, 40%),
-			8px 8px 0 rgba(0, 0, 0, 25%);
+		background: var(--ask-ai-assistant-bg, #fffdf8);
+		color: var(--ask-ai-assistant-text, rgb(var(--gray-dark)));
+		border: 2px solid rgb(var(--black));
+		box-shadow: 3px 3px 0 rgba(var(--black), 20%);
 	}
 
 	.ask-ai-form {
@@ -465,12 +462,12 @@ const configJson = JSON.stringify(config).replace(/</g, '\\u003c');
 	}
 	.ask-ai-input {
 		flex: 1;
-		background-color: rgb(var(--gray-light));
-		color: rgb(var(--gray-dark));
+		background-color: var(--ask-ai-input-bg, #fffdf8);
+		color: var(--ask-ai-input-text, rgb(var(--gray-dark)));
 		border: 2px solid rgb(var(--black));
 		border-radius: 0;
-		font-family: var(--font-atkinson);
-		font-size: 0.8em;
+		font-family: var(--pixel-font-body, var(--font-atkinson));
+		font-size: 0.9em;
 		resize: none;
 	}
 	.ask-ai-input:disabled {
@@ -480,17 +477,19 @@ const configJson = JSON.stringify(config).replace(/</g, '\\u003c');
 	.ask-ai-send {
 		align-self: stretch;
 		padding: 0.5em 1em;
-		background: var(--accent);
-		color: #1d2b53;
-		font-family: var(--font-atkinson);
+		background: var(--ask-ai-fab-bg, var(--accent));
+		color: var(--ask-ai-fab-text, #fffdf8);
+		font-family: var(--pixel-font, var(--font-atkinson));
 		font-weight: 700;
 		font-size: 0.9em;
 		border: 2px solid rgb(var(--black));
 		border-radius: 0;
+		box-shadow: 2px 2px 0 rgb(var(--black));
 		cursor: pointer;
 	}
 	.ask-ai-send:hover {
-		background: #ffec27;
+		background: var(--ask-ai-fab-hover-bg, #e6b422);
+		color: var(--ask-ai-fab-hover-text, rgb(var(--black)));
 	}
 	.ask-ai-send:disabled {
 		opacity: 0.5;

@@ -42,8 +42,9 @@ const links = [
 	header {
 		margin: 0;
 		padding: 0 1em;
-		background: rgb(var(--gray-light));
-		box-shadow: 0 2px 8px rgba(var(--black), 5%);
+		background: var(--header-bg, rgb(var(--gray-light)));
+		border-bottom: var(--header-border, none);
+		box-shadow: var(--header-shadow, 0 2px 8px rgba(var(--black), 5%));
 	}
 	h2 {
 		margin: 0;
@@ -56,13 +57,13 @@ const links = [
 	}
 	nav a {
 		padding: 1em 0.5em;
-		color: rgb(var(--gray-dark));
+		color: var(--header-text, rgb(var(--gray-dark)));
 		border-bottom: 4px solid transparent;
 		text-decoration: none;
 	}
 	nav a.active {
 		text-decoration: none;
-		border-bottom-color: var(--accent);
+		border-bottom-color: var(--header-active-border, var(--accent));
 	}
 	.lang-switcher {
 		display: flex;
@@ -72,15 +73,15 @@ const links = [
 	}
 	.lang-switcher a {
 		padding: 0.4em 0.6em;
-		border: 1px solid rgba(var(--black), 15%);
-		border-radius: 4px;
+		border: var(--lang-btn-border, 1px solid rgba(var(--black), 15%));
+		border-radius: var(--pixel-radius, 4px);
 		font-size: 0.85em;
 		line-height: 1;
 	}
 	.lang-switcher a.active {
-		border-color: var(--accent);
-		background: var(--accent);
-		color: white;
+		border-color: var(--header-active-border, var(--accent));
+		background: var(--header-active-bg, var(--accent));
+		color: var(--header-active-text, white);
 		font-weight: bold;
 	}
 	@media (max-width: 900px) {
