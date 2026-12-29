@@ -1,4 +1,9 @@
-# Preventing a web application compromise from spreading across AWS
+---
+title: 'Preventing a Web Application Compromise from Spreading Across AWS'
+description: 'A prioritized security checklist for blocking lateral movement across AWS workloads, hardening EC2 roles, SSH, databases, and web application exposure.'
+pubDate: '2026-12-14'
+heroImage: '../../assets/blog-placeholder-4.jpg'
+---
 
 **First priority — remove remote administration permissions from application roles.** In the [JGA incident](hacking-route.md), six minutes separated the first observed external use of an EC2 role from a root command on another host. The operator also reached a second host over SSH and retrieved command results containing sensitive data. Closing either route alone would have left the other available.
 
